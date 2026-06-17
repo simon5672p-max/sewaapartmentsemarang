@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HourlyStay Premium - Sistem Booking 24 Jam Fleksibel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased" x-data="bookingEngine()" x-init="initSystem()">
+
+    <nav class="bg-white/80 backdrop-blur-md border-b border-slate-100 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="text-2xl font-extrabold text-indigo-600 tracking-tight">
+                STAY<span class="text-slate-800 font-medium">24</span>
+            </div>
+            <div class="hidden md:flex space-x-8 font-semibold text-sm text-slate-600">
+                <a href="#" class="text-indigo-600">Eksplorasi</a>
+                <a href="#" class="hover:text-indigo-600 transition">Mitra Apartemen</a>
+                <a href="https://instagram.com/stay24.id" target="_blank" class="hover:text-indigo-600 transition flex items-center gap-1.5">
+                    <i class="fa-brands fa-instagram text-pink-500"></i> @stay24.id
+                </a>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span class="text-xs bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-full font-bold border border-emerald-200">🟢 Sistem Live 24 Jam</span>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-6 py-12 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <aside class="lg:col-span-5 bg-white p-8 rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 h-fit">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Konfigurasi Jadwal</h2>
+                <p class="text-slate-400 text-sm mt-1">Sistem otomatis memvalidasi ketersediaan waktu & pergantian hari.</p>
+            </div>
+
+            <div class="flex bg-slate-100 p-1.5 rounded-2xl mb-6">
+                <button @click="setMode('hourly')" :class="mode === 'hourly' ? 'bg-white text-indigo-600 shadow-md' : 'text-slate-500 hover:text-slate-900'" class="flex-1 py-3 text-sm font-bold rounded-xl transition-all duration-200 flex justify-center items-center gap-2">
+                    ⏱️ Sewa Per Jam
+                </button>
+                <button @click="setMode('daily')" :class="mode === 'daily' ? 'bg-white text-indigo-600 shadow-md' : 'text-slate-500 hover:text-slate-900'" class="flex-1 py-3 text-sm font-bold rounded-xl transition-all duration-200 flex justify-center items-center gap-2">
+                    📅 Sewa Harian
+                </button>
+            </div>
+
+            <div class="space-y-6">
+                
+                <div x-show="mode === 'hourly'" x-transition:enter="transition ease-out duration-200" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Tanggal Check-In</label>
+                        <input type="date" :min="todayDate" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 font-semibold focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" x-model="hourly.date" @change="validateHourlyTime()">
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Jam Masuk</label>
+                            <select class="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 font-semibold focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" x-model="hourly.time" @change="calculateCheckout()">
+                                <template x-for="timeSlot in availableHours">
+                                    <option :value="timeSlot" x-text="timeSlot + ' WIB'"></option>
+                                </template>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Durasi Sewa</label>
+                            <select class="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 font-semibold focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" x-model.number="hourly.duration" @change="calculateCheckout()">
+                                <option value="1">1 Jam</option>
+                                <option value="2">2 Jam</option>
+                                <option value="4">4 Jam</option>
+                                <option value="6">6 Jam</option>
+                                <option value="8">8 Jam</option>
+                                <option value="12">12 Jam</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900 text-white p-4 rounded-2xl flex justify-between items-center text-xs">
+                        <div>
+                            <p class="text-slate-400 font-medium">Rencana Waktu Keluar:</p>
+                            <p class="text-sm font-bold text-indigo-300 mt-0.5" x-text="hourly.checkoutDisplay"></p>
+                        </div>
+                        <span class="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-1 rounded-md font-extrabold uppercase tracking-wide">Akurat</span>
+                    </div>
+                </div>
+
+                <div x-show="mode === 'daily'" x-transition:enter="transition ease-out duration-200" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Check-In</label>
+                            <input type="date" :min="todayDate" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 font-semibold focus:ring-2 focus:ring-indigo-500 transition" x-model="daily.checkIn" @change="validateDailyDates()">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Check-Out</label>
+                            <input type="date" :min="daily.minCheckOut" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 font-semibold focus:ring-2 focus:ring-indigo-500 transition" x-model="daily.checkOut" @change="validateDailyDates()">
+                        </div>
+                    </div>
+                    <div class="bg-slate-100 p-4 rounded-2xl text-xs font-bold text-slate-700 flex justify-between items-center">
+                        <span>Total Durasi Menginap:</span>
+                        <span class="text-indigo-600 text-sm" x-text="daily.nights + ' Malam'"></span>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-100 pt-6 mt-6">
+                    <div class="bg-indigo-50/50 border border-indigo-100 p-6 rounded-2xl">
+                        <div class="flex justify-between items-center text-sm mb-2 text-slate-600">
+                            <span class="font-medium">Unit Terpilih:</span>
+                            <span class="font-bold text-slate-900" x-text="activeUnit.name"></span>
+                        </div>
+                        <div class="flex justify-between items-baseline mt-4">
+                            <span class="text-sm font-bold text-slate-800">Total Transaksi</span>
+                            <span class="text-3xl font-black text-indigo-600" x-text="formatRupiah(calculateTotalPrice())"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <button @click="executeBooking()" class="w-full bg-indigo-600 text-white font-bold py-4 rounded-2xl hover:bg-indigo-700 transition shadow-lg shadow-indigo-200 flex justify-center items-center gap-2">
+                    ⚡ Konfirmasi & Bayar Sekarang
+                </button>
+
+                <div class="flex items-center justify-center gap-2 pt-4 text-xs text-slate-400 font-medium">
+                    <span>Butuh bantuan check-in cepat?</span>
+                    <a href="https://wa.me/6281234567890" target="_blank" class="text-emerald-600 font-bold hover:underline flex items-center gap-1">
+                        <i class="fa-brands fa-whatsapp text-sm"></i> Chat CS 24 Jam
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <section class="lg:col-span-7 space-y-6">
+            <div class="flex justify-between items-center">
+                <h3 class="text-xl font-bold text-slate-900">Unit Terverifikasi 24 Jam</h3>
+                <span class="text-sm text-slate-400 font-medium">Bebas Check-In Kapan Saja</span>
+            </div>
+
+            <template x-for="unit in units" :key="unit.id">
+                <div :class="activeUnit.id === unit.id ? 'border-indigo-500 ring-2 ring-indigo-500/20 shadow-lg' : 'border-slate-100 shadow-sm'" class="bg-white rounded-3xl border overflow-hidden flex flex-col md:flex-row hover:shadow-md transition-all duration-300">
+                    <div class="md:w-56 h-56 md:h-auto overflow-hidden relative bg-slate-200 flex-shrink-0">
+                        <img :src="unit.image" class="w-full h-full object-cover transition duration-500 hover:scale-105">
+                    </div>
+                    <div class="p-6 flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start">
+                                <h4 class="text-lg font-bold text-slate-900" x-text="unit.name"></h4>
+                                <span class="text-amber-500 text-sm font-bold flex items-center gap-1">⭐ <span x-text="unit.rating"></span></span>
+                            </div>
+                            <p class="text-slate-400 text-xs font-semibold mt-0.5" x-text="'📍 ' + unit.location"></p>
+                            
+                            <div class="flex flex-wrap gap-2 mt-4">
+                                <span class="bg-slate-100 text-slate-600 text-[11px] font-bold px-2.5 py-1 rounded-md">🔑 Smart Lock 24h</span>
+                                <span class="bg-slate-100 text-slate-600 text-[11px] font-bold px-2.5 py-1 rounded-md">📶 WiFi High-Speed</span>
+                                <span class="bg-slate-100 text-slate-600 text-[11px] font-bold px-2.5 py-1 rounded-md">🛏️ Linen Premium</span>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-end mt-6 pt-4 border-t border-slate-100">
+                            <div class="flex gap-6">
+                                <div>
+                                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Per Jam</p>
+                                    <p class="text-base font-extrabold text-slate-900" x-text="formatRupiah(unit.priceHourly) + '/jam'"></p>
+                                </div>
+                                <div class="border-l border-slate-200 pl-6">
+                                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Harian</p>
+                                    <p class="text-base font-extrabold text-indigo-600" x-text="formatRupiah(unit.priceDaily) + '/malam'"></p>
+                                </div>
+                            </div>
+                            <button @click="selectUnit(unit)" :class="activeUnit.id === unit.id ? 'bg-indigo-600 text-white' : 'bg-slate-900 text-white hover:bg-indigo-600'" class="px-5 py-2.5 rounded-xl font-bold transition text-xs">
+                                <span x-text="activeUnit.id === unit.id ? 'Terpilih' : 'Pilih Unit'"></span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </section>
+    </main>
+
+    <footer class="bg-slate-900 text-slate-400 py-16 mt-12 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-12">
+            
+            <div>
+                <div class="text-2xl font-extrabold text-white tracking-tight mb-4">
+                    STAY<span class="text-indigo-400 font-medium">24</span>
+                </div>
+                <p class="text-sm text-slate-400 leading-relaxed max-w-sm">
+                    Platform ekosistem pengelolaan sewa akomodasi inovatif. Membantu digitalisasi sewa properti berbasis micro-stay secara aman, transparan, dan realtime.
+                </p>
+            </div>
+
+            <div>
+                <h5 class="text-white font-bold text-sm uppercase tracking-wider mb-4">Layanan Pelanggan (24 Jam)</h5>
+                <ul class="space-y-3 text-sm">
+                    <li class="flex items-center gap-3">
+                        <span class="bg-emerald-500/10 text-emerald-400 p-2 rounded-lg text-xs w-8 text-center">
+                            <i class="fa-brands fa-whatsapp text-base"></i>
+                        </span>
+                        <div>
+                            <p class="text-xs text-slate-500 font-bold">WhatsApp Hotline</p>
+                            <a href="https://wa.me/6281234567890" target="_blank" class="hover:text-white transition font-medium text-slate-300">0812-3456-7890</a>
+                        </div>
+                    </li>
+                    <li class="flex items-center gap-3">
+                        <span class="bg-indigo-500/10 text-indigo-400 p-2 rounded-lg text-xs w-8 text-center">
+                            <i class="fa-solid fa-envelope"></i>
+                        </span>
+                        <div>
+                            <p class="text-xs text-slate-500 font-bold">Email Bisnis</p>
+                            <a href="mailto:support@stay24.id" class="hover:text-white transition font-medium text-slate-300">support@stay24.id</a>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+            <div>
+                <h5 class="text-white font-bold text-sm uppercase tracking-wider mb-4">Ikuti Media Sosial Kami</h5>
+                <p class="text-sm text-slate-400 mb-4">Dapatkan info diskon staycation kilat dan promo flash sale setiap harinya.</p>
+                <div class="flex gap-3">
+                    <a href="https://instagram.com/stay24.id" target="_blank" class="w-10 h-10 bg-gradient-to-tr from-yellow-500 via-pink-500 to-purple-600 text-white rounded-xl flex items-center justify-center hover:opacity-90 transition shadow-lg shadow-pink-500/10">
+                        <i class="fa-brands fa-instagram text-lg"></i>
+                    </a>
+                    <div class="text-sm">
+                        <p class="font-bold text-slate-200">@stay24.id</p>
+                        <p class="text-xs text-slate-500">Instagram Official</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="max-w-7xl mx-auto px-6 mt-16 pt-8 border-t border-slate-800 text-center text-xs text-slate-500">
+            &copy; 2026 STAY24 Indonesia. Seluruh hak cipta dilindungi undang-undang.
+        </div>
+    </footer>
+
+    <script>
+        function bookingEngine() {
+            return {
+                mode: 'hourly',
+                todayDate: '',
+                availableHours: [],
+                activeUnit: {},
+                
+                hourly: {
+                    date: '',
+                    time: '12:00',
+                    duration: 2,
+                    checkoutDisplay: ''
+                },
+                daily: {
+                    checkIn: '',
+                    checkOut: '',
+                    minCheckOut: '',
+                    nights: 1
+                },
+
+                units: [
+                    {
+                        id: 1,
+                        name: "Premium Studio Oakwood",
+                        location: "Kuningan, Jakarta Selatan",
+                        rating: "4.9",
+                        priceHourly: 70000,
+                        priceDaily: 550000,
+                        image: "https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=600&q=80"
+                    },
+                    {
+                        id: 2,
+                        name: "Ascott Executive Suite 24",
+                        location: "Sudirman, Jakarta Pusat",
+                        rating: "4.8",
+                        priceHourly: 95000,
+                        priceDaily: 780000,
+                        image: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=600&q=80"
+                    }
+                ],
+
+                initSystem() {
+                    const now = new Date();
+                    this.todayDate = now.toISOString().split('T')[0];
+                    this.activeUnit = this.units[0];
+
+                    this.hourly.date = this.todayDate;
+                    this.buildAvailableHours();
+                    this.hourly.time = this.availableHours[0] || "00:00";
+
+                    this.daily.checkIn = this.todayDate;
+                    const tomorrow = new Date(now);
+                    tomorrow.setDate(tomorrow.getDate() + 1);
+                    this.daily.checkOut = tomorrow.toISOString().split('T')[0];
+                    this.daily.minCheckOut = tomorrow.toISOString().split('T')[0];
+                    
+                    this.calculateCheckout();
+                    this.validateDailyDates();
+                },
+
+                setMode(targetMode) {
+                    this.mode = targetMode;
+                },
+
+                selectUnit(unit) {
+                    this.activeUnit = unit;
+                },
+
+                buildAvailableHours() {
+                    const hours = [];
+                    const now = new Date();
+                    const isToday = this.hourly.date === this.todayDate;
+                    const currentHour = now.getHours();
+
+                    for (let i = 0; i < 24; i++) {
+                        if (isToday && i <= currentHour) continue;
+                        const formattedHour = i < 10 ? '0' + i : i;
+                        hours.push(`${formattedHour}:00`);
+                    }
+                    this.availableHours = hours;
+                },
+
+                validateHourlyTime() {
+                    this.buildAvailableHours();
+                    if (!this.availableHours.includes(this.hourly.time)) {
+                        this.hourly.time = this.availableHours[0] || "00:00";
+                    }
+                    this.calculateCheckout();
+                },
+
+                calculateCheckout() {
+                    if (!this.hourly.date || !this.hourly.time) return;
+
+                    const [hour, minute] = this.hourly.time.split(':').map(Number);
+                    const checkoutDateObj = new Date(this.hourly.date);
+                    checkoutDateObj.setHours(hour + this.hourly.duration, minute, 0, 0);
+
+                    const optionsDate = { weekday: 'long', day: 'numeric', month: 'short' };
+                    const formattedDate = checkoutDateObj.toLocaleDateString('id-ID', optionsDate);
+                    const formattedTime = (checkoutDateObj.getHours() < 10 ? '0' : '') + checkoutDateObj.getHours() + ':00';
+                    
+                    const isNextDay = checkoutDateObj.getDate() !== new Date(this.hourly.date).getDate();
+                    const dayIndicator = isNextDay ? ' (Besok)' : ' (Hari ini)';
+
+                    this.hourly.checkoutDisplay = `${formattedTime} WIB, ${formattedDate}${dayIndicator}`;
+                },
+
+                validateDailyDates() {
+                    const ci = new Date(this.daily.checkIn);
+                    const co = new Date(this.daily.checkOut);
+
+                    const minCoDate = new Date(ci);
+                    minCoDate.setDate(minCoDate.getDate() + 1);
+                    this.daily.minCheckOut = minCoDate.toISOString().split('T')[0];
+
+                    if (co <= ci) {
+                        this.daily.checkOut = this.daily.minCheckOut;
+                    }
+
+                    const timeDiff = Math.abs(new Date(this.daily.checkOut).getTime() - new Date(this.daily.checkIn).getTime());
+                    this.daily.nights = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
+                },
+
+                calculateTotalPrice() {
+                    if (this.mode === 'hourly') {
+                        return this.hourly.duration * this.activeUnit.priceHourly;
+                    } else {
+                        return this.daily.nights * this.activeUnit.priceDaily;
+                    }
+                },
+
+                formatRupiah(number) {
+                    return new Intl.NumberFormat('id-ID', {
+                        style: 'currency',
+                        currency: 'IDR',
+                        minimumFractionDigits: 0
+                    }).format(number);
+                },
+
+                executeBooking() {
+                    let summary = '';
+                    if (this.mode === 'hourly') {
+                        summary = `METODE: Per Jam\nUnit: ${this.activeUnit.name}\nCheck-In: ${this.hourly.date} Pukul ${this.hourly.time} WIB\nDurasi: ${this.hourly.duration} Jam\nTotal: ${this.formatRupiah(this.calculateTotalPrice())}`;
+                    } else {
+                        summary = `METODE: Harian\nUnit: ${this.activeUnit.name}\nCheck-In: ${this.daily.checkIn}\nCheck-Out: ${this.daily.checkOut}\nDurasi: ${this.daily.nights} Malam\nTotal: ${this.formatRupiah(this.calculateTotalPrice())}`;
+                    }
+                    alert(`🚀 Pemesanan Berhasil Diverifikasi!\n\n` + summary);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
